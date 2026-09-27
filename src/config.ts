@@ -11,7 +11,7 @@ export interface BotConfig {
   // dangerous tools. Empty = anyone (not recommended; a warning is logged at startup).
   allowedUsers: string[];
   maxMessageLength: number;
-  model: "sonnet" | "opus" | "haiku";
+  model: "fable" | "opus" | "sonnet" | "haiku";
   enableChrome: boolean;
   allowedTools: string[];
   dangerousTools: string[];
@@ -55,7 +55,7 @@ export const defaultConfig: BotConfig = {
   allowedChannels: [],
   allowedUsers: [],
   maxMessageLength: 2000,
-  model: "sonnet",
+  model: "fable",
   enableChrome: false,
   allowedTools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"],
   dangerousTools: ["Bash", "Write", "Edit", "MultiEdit"],

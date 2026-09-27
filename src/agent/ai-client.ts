@@ -63,6 +63,7 @@ const DISCORD_MCP_TOOLS = [
   "mcp__discord__discord_list_channels",
   "mcp__discord__discord_server_info",
   "mcp__discord__discord_search_messages",
+  "mcp__discord__discord_user_info",
 ];
 
 // Load CLAUDE.md content to provide context to Claude subprocess

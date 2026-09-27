@@ -6,7 +6,7 @@
   "monitorAllMessages": false,
   "allowedChannels": [],
   "maxMessageLength": 2000,
-  "model": "sonnet",
+  "model": "fable",
   "enableChrome": false,
   "allowedTools": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"],
   "dangerousTools": ["Bash", "Write", "Edit", "MultiEdit"],

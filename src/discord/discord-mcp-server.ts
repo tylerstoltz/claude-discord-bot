@@ -159,6 +159,56 @@ export function createDiscordMcpServer(client: Client, config: BotConfig): McpSd
     }
   );
 
+  const userInfo = tool(
+    "discord_user_info",
+    "Look up a Discord user by ID. Returns username, display name, account creation date, bot flag, and (if they are in the server) nickname, roles, join date, and boost status.",
+    {
+      user_id: z.string().describe("The Discord user ID (snowflake)"),
+      guild_id: z.string().optional().describe("The guild/server ID to check membership in (defaults to first guild the bot is in)"),
+    },
+    async (args) => {
+      try {
+        const user = await client.users.fetch(args.user_id).catch(() => null);
+        if (!user) {
+          return { content: [{ type: "text", text: `Error: User ${args.user_id} not found.` }], isError: true };
+        }
+
+        const info = [
+          `User: ${user.username}`,
+          `ID: ${user.id}`,
+          `Display name: ${user.displayName}`,
+          `Bot: ${user.bot ? "yes" : "no"}`,
+          `Account created: ${formatTimestamp(user.createdAt)}`,
+        ];
+
+        const guild = resolveGuild(args.guild_id);
+        if (guild) {
+          const member = await guild.members.fetch(args.user_id).catch(() => null);
+          if (member) {
+            const roles = member.roles.cache
+              .filter((r) => r.name !== "@everyone")
+              .sort((a, b) => b.position - a.position)
+              .map((r) => r.name);
+            info.push(
+              `Server: ${guild.name}`,
+              `Nickname: ${member.nickname ?? "(none)"}`,
+              `Joined server: ${member.joinedAt ? formatTimestamp(member.joinedAt) : "unknown"}`,
+              `Roles (${roles.length}): ${roles.length > 0 ? roles.join(", ") : "(none)"}`,
+              `Boosting since: ${member.premiumSince ? formatTimestamp(member.premiumSince) : "not boosting"}`,
+              `Owner: ${guild.ownerId === member.id ? "yes" : "no"}`,
+            );
+          } else {
+            info.push(`Server: ${guild.name}`, `Membership: not a member`);
+          }
+        }
+
+        return { content: [{ type: "text", text: info.join("\n") }] };
+      } catch (err) {
+        return { content: [{ type: "text", text: `Error fetching user info: ${(err as Error).message}` }], isError: true };
+      }
+    }
+  );
+
   const searchMessages = tool(
     "discord_search_messages",
     "Search messages in a Discord channel by keyword. Fetches recent messages and filters client-side. For deeper history, use before_message_id to paginate.",
@@ -203,6 +253,6 @@ export function createDiscordMcpServer(client: Client, config: BotConfig): McpSd
   return createSdkMcpServer({
     name: "discord",
     version: "1.0.0",
-    tools: [fetchMessages, listChannels, serverInfo, searchMessages],
+    tools: [fetchMessages, listChannels, serverInfo, searchMessages, userInfo],
   });
 }

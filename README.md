@@ -33,7 +33,7 @@ A Discord bot that gives Claude Code full autonomous control of a machine, using
      "monitorMentions": true,
      "monitorAllMessages": false,
      "allowedChannels": [],
-     "model": "sonnet"
+     "model": "fable"
    }
    ```
    To find your user ID: Discord → Settings → Advanced → enable Developer Mode, then right-click your name → Copy User ID.
@@ -53,7 +53,7 @@ A Discord bot that gives Claude Code full autonomous control of a machine, using
 | `monitorAllMessages` | `false` | Respond to all messages in allowed channels |
 | `allowedChannels` | `[]` | Channel IDs to monitor (empty = all). Threads inherit their parent channel |
 | `guildId` | – | Server ID for instant slash command registration; also the default server for Discord tools |
-| `model` | `"sonnet"` | Claude model: sonnet, opus, haiku |
+| `model` | `"fable"` | Claude model: fable, opus, sonnet, haiku (aliases resolve to the latest of each family) |
 | `enableChrome` | `false` | Give Claude the Chrome browser tool |
 | `allowedTools` | `[...]` | Tools Claude can use |
 | `dangerousTools` | `["Bash", "Write", "Edit", "MultiEdit"]` | Tools requiring Discord approval |
@@ -186,7 +186,7 @@ Only users in `allowedUsers` can approve or deny. Anyone else gets an ephemeral 
 
 ## Discord Tools (MCP)
 
-Claude gets four in-process tools for reading Discord:
+Claude gets five in-process tools for reading Discord:
 
 | Tool | Description |
 |------|-------------|
@@ -194,6 +194,7 @@ Claude gets four in-process tools for reading Discord:
 | `discord_search_messages` | Keyword search over recent messages (paginate with `before_message_id`) |
 | `discord_list_channels` | Channels in the server |
 | `discord_server_info` | Server name, members, roles, owner |
+| `discord_user_info` | Look up a user ID: username, account age, and their nickname, roles, and join date in the server |
 
 When `allowedChannels` is set, these tools can only read (and only list) those channels and their threads. They default to the `guildId` server.
 
