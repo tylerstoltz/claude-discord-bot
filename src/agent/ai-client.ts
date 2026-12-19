@@ -1,5 +1,7 @@
 import { query, AbortError } from "@anthropic-ai/claude-agent-sdk";
 import type {
+  HookCallback,
+  HookCallbackMatcher,
   McpSdkServerConfigWithInstance,
   Options,
   SDKUserMessage,
@@ -65,6 +67,21 @@ const DISCORD_MCP_TOOLS = [
   "mcp__discord__discord_search_messages",
   "mcp__discord__discord_user_info",
 ];
+
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp|pdf)$/i;
+
+/** Blocks Read on files it would return as images, for models without image support. */
+export const blockImageReads: HookCallback = async (input) => {
+  const path = input.hook_event_name === "PreToolUse" ? (input.tool_input as { file_path?: unknown })?.file_path : undefined;
+  if (typeof path !== "string" || !IMAGE_FILE.test(path)) return {};
+  return {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "This model can't view images or PDFs. Work from the filename or metadata instead.",
+    },
+  };
+};
 
 // Load CLAUDE.md content to provide context to Claude subprocess
 function loadClaudeMdContext(): string | undefined {
@@ -223,7 +240,7 @@ export class AIClient {
   private buildOptions(request: QueryRequest, withTools: boolean): Options {
     const options: Options = {
       maxTurns: 100,
-      model: this.config.model,
+      model: this.config.model || undefined,
       allowedTools: [...this.config.allowedTools],
       cwd: process.cwd(),
       // Isolation mode: don't pick up ~/.claude or .claude/ settings from the host.
@@ -232,12 +249,20 @@ export class AIClient {
       extraArgs: this.config.enableChrome ? { chrome: null } : {},
     };
 
+    if (this.config.claudeCommand) {
+      options.pathToClaudeCodeExecutable = this.config.claudeCommand;
+    }
+    if (this.config.claudeConfigDir) {
+      options.env = { ...process.env, CLAUDE_CONFIG_DIR: this.config.claudeConfigDir };
+    }
+
     // Inject CLAUDE.md context + skill index so Claude subprocess has project awareness
-    if (SYSTEM_PROMPT_APPEND) {
+    const append = [SYSTEM_PROMPT_APPEND, this.config.appendSystemPrompt].filter(Boolean).join("\n\n");
+    if (append) {
       options.systemPrompt = {
         type: "preset",
         preset: "claude_code",
-        append: SYSTEM_PROMPT_APPEND,
+        append,
       };
     }
 
@@ -262,18 +287,22 @@ export class AIClient {
       options.allowedTools!.push(...DISCORD_MCP_TOOLS);
     }
 
+    const preToolUse: HookCallbackMatcher[] = [];
+    if (!this.config.supportsImages) {
+      preToolUse.push({ matcher: "^Read$", hooks: [blockImageReads] });
+    }
+
     // Permission hook for dangerous tools
     if (this.permissionHook && this.config.dangerousTools.length > 0) {
-      options.hooks = {
-        PreToolUse: [
-          {
-            matcher: `^(${this.config.dangerousTools.join("|")})$`,
-            hooks: [this.permissionHook.createHookHandler(this.channelId)],
-            // SDK timeout in seconds (must be LONGER than Discord timeout so hook can respond)
-            timeout: Math.ceil(this.config.permissionTimeoutMs / 1000) + 5,
-          },
-        ],
-      };
+      preToolUse.push({
+        matcher: `^(${this.config.dangerousTools.join("|")})$`,
+        hooks: [this.permissionHook.createHookHandler(this.channelId)],
+        // SDK timeout in seconds (must be LONGER than Discord timeout so hook can respond)
+        timeout: Math.ceil(this.config.permissionTimeoutMs / 1000) + 5,
+      });
+    }
+    if (preToolUse.length > 0) {
+      options.hooks = { PreToolUse: preToolUse };
     }
 
     return options;

@@ -49,6 +49,11 @@ export class MessageHandler {
       return;
     }
 
+    if (!text && !this.config.supportsImages) {
+      await message.reply("The current model can't view images. Please describe it in text instead.");
+      return;
+    }
+
     // Busy channel: queue the message (up to maxQueuedMessages) instead of dropping it
     const session = this.sessionManager.getOrCreateSession(message.channelId);
     const busy = session.isProcessing || session.queued > 0;
@@ -79,9 +84,11 @@ export class MessageHandler {
     this.logger.channelActivity(message.channelId, 'RECEIVED', text.slice(0, 100));
 
     // Process image attachments
-    const images = await this.imageProcessor.processImages(
-      Array.from(message.attachments.values())
-    );
+    const attachments = Array.from(message.attachments.values());
+    const images = this.config.supportsImages ? await this.imageProcessor.processImages(attachments) : [];
+    if (!this.config.supportsImages && attachments.some((a) => a.contentType?.startsWith("image/"))) {
+      text += "\n\n[The user attached an image, but you can't view images. Tell them so if it matters.]";
+    }
 
     if (images.length > 0) {
       this.logger.info('🖼️  IMAGES', `Processing ${images.length} image(s)`);

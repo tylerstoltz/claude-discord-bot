@@ -101,6 +101,10 @@ Copy `config.example.json` to `config.json`. Key settings:
 - `allowedChannels`: Channel IDs the bot listens in (empty = all)
 - `guildId`: For faster slash command registration; default server for Discord tools
 - `dangerousTools`: Tools requiring Discord approval
+- `claudeCommand`: Claude Code executable or wrapper to run (e.g. for a local model); `claudeConfigDir` must match the config dir it uses
+- `model`: Model alias or ID; empty = let `claudeCommand` decide
+- `supportsImages`: false for text-only models (drops attached images, blocks `Read` on images/PDFs)
+- `appendSystemPrompt`: Extra system prompt text
 - `logLevel`: debug/info/warn/error
 - `enableChrome`: Enable browser tool for Claude
 - `maxQueuedMessages`: Per-channel queue length while Claude is busy

@@ -54,6 +54,10 @@ A Discord bot that gives Claude Code full autonomous control of a machine, using
 | `allowedChannels` | `[]` | Channel IDs to monitor (empty = all). Threads inherit their parent channel |
 | `guildId` | – | Server ID for instant slash command registration; also the default server for Discord tools |
 | `model` | `"fable"` | Claude model: fable, opus, sonnet, haiku (aliases resolve to the latest of each family) |
+| `claudeCommand` | – | Claude Code executable to run instead of the bundled one: a name on your `PATH` or a path. See [Using a local model](#using-a-local-model) |
+| `claudeConfigDir` | `~/.claude` | Claude Code's config directory. Must match the one `claudeCommand` uses, so `/clear` can delete transcripts |
+| `appendSystemPrompt` | – | Extra text for the end of the system prompt |
+| `supportsImages` | `true` | Set to `false` for text-only models |
 | `enableChrome` | `false` | Give Claude the Chrome browser tool |
 | `allowedTools` | `[...]` | Tools Claude can use |
 | `dangerousTools` | `["Bash", "Write", "Edit", "MultiEdit"]` | Tools requiring Discord approval |
@@ -65,6 +69,43 @@ A Discord bot that gives Claude Code full autonomous control of a machine, using
 | `logLevel` | `"info"` | `debug`, `info`, `warn`, or `error` |
 
 Nested sections (`attachments`, `fileUpload`) can be partially overridden; unspecified keys keep their defaults.
+
+## Using a local model
+
+The bot can use any server that supports the Anthropic Messages API (e.g. llama.cpp's `llama-server`). The model runs on the server; the tools still run on the machine hosting the bot.
+
+Create an executable wrapper script that points Claude Code at the server:
+
+```bash
+#!/bin/bash
+# claude-local
+export CLAUDE_CONFIG_DIR="$HOME/.claude-local"   # keeps its history separate from your normal claude
+export ANTHROPIC_BASE_URL=http://your-server:8080
+export ANTHROPIC_AUTH_TOKEN="$LOCAL_API_KEY"
+export ANTHROPIC_MODEL=your-model
+export ANTHROPIC_DEFAULT_OPUS_MODEL=your-model
+export ANTHROPIC_DEFAULT_SONNET_MODEL=your-model
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=your-model
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=131072     # match your server's context size
+exec claude "$@"
+```
+
+Then add to `config.json`:
+
+```json
+{
+  "claudeCommand": "claude-local",
+  "claudeConfigDir": "~/.claude-local",
+  "model": "",
+  "supportsImages": false,
+  "appendSystemPrompt": "You are not a Claude model. You are a local model running through the Claude Code harness. If asked what model you are, say this."
+}
+```
+
+- `"model": ""` lets the wrapper choose the model. The default, `fable`, is a Claude model your server won't have.
+- Keep `supportsImages` off for text-only models. Many servers reject requests containing an image, and once one is in a session every later message fails until `/clear` or `/rewind`. When off, attached images are not sent and Claude can't `Read` image or PDF files.
+- `WebSearch` runs on Anthropic's servers, so it won't work with a local model.
+- Switching to or from a local model starts new conversations, because the two keep separate histories.
 
 ## Security Model
 

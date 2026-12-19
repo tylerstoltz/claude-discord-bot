@@ -26,9 +26,9 @@ export interface ManagedSession {
   barrier: Promise<void>;
 }
 
-/** Directory Claude Code stores transcripts in: ~/.claude/projects (or $CLAUDE_CONFIG_DIR/projects). */
-function projectsDir(): string {
-  return join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects");
+/** Directory Claude Code stores transcripts in: "projects" in its config dir. */
+function projectsDir(config: BotConfig): string {
+  return join(config.claudeConfigDir || process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects");
 }
 
 /** Claude Code names a project's transcript dir after its cwd with every non-alphanumeric char replaced by '-'. */
@@ -331,7 +331,7 @@ export class SessionManager {
 
   /** Delete the SDK transcript (<id>.jsonl) and its subagent dir (<id>/). */
   private async deleteSdkSessionFiles(sessionId: string): Promise<void> {
-    const root = projectsDir();
+    const root = projectsDir(this.config);
     let projectDirs = [join(root, projectDirName(process.cwd()))];
 
     try {

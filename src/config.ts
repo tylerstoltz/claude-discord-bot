@@ -1,5 +1,6 @@
-import { readFileSync, existsSync } from "fs";
-import { resolve } from "path";
+import { accessSync, constants, readFileSync, existsSync, statSync } from "fs";
+import { homedir } from "os";
+import { delimiter, join, resolve } from "path";
 import type { LogLevel } from "./logging/logger.js";
 
 export interface BotConfig {
@@ -11,7 +12,19 @@ export interface BotConfig {
   // dangerous tools. Empty = anyone (not recommended; a warning is logged at startup).
   allowedUsers: string[];
   maxMessageLength: number;
-  model: "fable" | "opus" | "sonnet" | "haiku";
+  // fable, opus, sonnet, haiku, or a full model ID. Empty = let claudeCommand decide.
+  model: string;
+  // Claude Code executable to run instead of the SDK's bundled one: a name on PATH or a
+  // path, e.g. a wrapper that points Claude Code at a local model server.
+  claudeCommand?: string;
+  // Claude Code's config dir. Must match the one claudeCommand uses, or /clear can't
+  // find the transcripts to delete. Default: $CLAUDE_CONFIG_DIR or ~/.claude.
+  claudeConfigDir?: string;
+  // Extra text for the end of the system prompt
+  appendSystemPrompt?: string;
+  // Set to false for text-only models: many servers reject any request containing an
+  // image, and once one is in a session's history every later message fails too.
+  supportsImages: boolean;
   enableChrome: boolean;
   allowedTools: string[];
   dangerousTools: string[];
@@ -56,6 +69,7 @@ export const defaultConfig: BotConfig = {
   allowedUsers: [],
   maxMessageLength: 2000,
   model: "fable",
+  supportsImages: true,
   enableChrome: false,
   allowedTools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"],
   dangerousTools: ["Bash", "Write", "Edit", "MultiEdit"],
@@ -96,6 +110,27 @@ export function mergeConfig(userConfig: Partial<BotConfig>): BotConfig {
   };
 }
 
+function expandHome(path: string): string {
+  return path === "~" || path.startsWith("~/") ? join(homedir(), path.slice(1)) : path;
+}
+
+/** Resolve a command name (via PATH) or path to an absolute path. Throws if it isn't an executable file. */
+export function resolveCommand(command: string): string {
+  const candidates = command.includes("/")
+    ? [resolve(expandHome(command))]
+    : (process.env.PATH ?? "").split(delimiter).filter(Boolean).map((dir) => join(dir, command));
+
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // keep looking
+    }
+  }
+  throw new Error(`claudeCommand "${command}" not found or not executable`);
+}
+
 export function loadConfig(configPath?: string): BotConfig {
   const path = configPath || process.env.BOT_CONFIG_PATH || "./config.json";
   const resolvedPath = resolve(path);
@@ -114,6 +149,9 @@ export function loadConfig(configPath?: string): BotConfig {
       console.error("Discord token is required in config.json");
       process.exit(1);
     }
+
+    if (config.claudeCommand) config.claudeCommand = resolveCommand(config.claudeCommand);
+    if (config.claudeConfigDir) config.claudeConfigDir = resolve(expandHome(config.claudeConfigDir));
 
     return config;
   } catch (error) {

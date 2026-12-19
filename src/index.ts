@@ -39,7 +39,7 @@ async function main() {
   console.log("Starting Claude Discord Bot...");
 
   const config = loadConfig();
-  console.log(`Loaded config: monitoring mentions=${config.monitorMentions}, model=${config.model}`);
+  console.log(`Loaded config: monitoring mentions=${config.monitorMentions}, model=${config.model || "(chosen by claudeCommand)"}${config.claudeCommand ? `, claudeCommand=${config.claudeCommand}` : ""}`);
 
   const bot = new DiscordBot(config);
 
