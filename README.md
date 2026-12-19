@@ -107,6 +107,28 @@ Then add to `config.json`:
 - `WebSearch` runs on Anthropic's servers, so it won't work with a local model.
 - Switching to or from a local model starts new conversations, because the two keep separate histories.
 
+### Choosing a model on p40station
+
+With `"claudeCommand": "claude-p40"` and `"model": ""`, set `P40_MODEL` when starting the bot:
+
+```bash
+npm start                                  # claude-p40's default (Muse Glimmer)
+P40_MODEL=qwen3-coder-next npm start
+P40_MODEL=muse-glimmer-1.5-30b npm start
+P40_MODEL=gpt-oss-120b npm start
+```
+
+| Model | Context | Prompt reading | Generation | Good for |
+|---|---|---|---|---|
+| `qwen3-coder-next` | 262k | ~1,200 tok/s | ~42 tok/s | Fastest replies |
+| `muse-glimmer-1.5-30b` | 262k | ~300 tok/s | ~15 tok/s (~35 on code) | Default; stronger at agent work, but slow |
+| `gpt-oss-120b` | 131k | ~200 tok/s | ~26 tok/s | Second opinion, harder reasoning |
+
+- The choice lasts until the bot is stopped. To change models, stop it and start it again; conversations carry over.
+- `claude-p40` sets the matching context limit. Use `P40_MODEL` rather than `model` in `config.json`, which would leave the limit at the default model's.
+- All three are text-only for now, so keep `"supportsImages": false`.
+- The server holds one model at a time. Asking for another one swaps it in (about 10–40 seconds) for everyone using the server.
+
 ## Security Model
 
 The bot runs Claude with real tool access on the host, so who can reach it matters:

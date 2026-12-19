@@ -6,14 +6,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Runtime Environment
 
-You are running locally on an **Apple M4 Mac mini** (2024) with full filesystem access. This is a dedicated machine designed for 24/7 operation with low power consumption (~30W), ensuring continuous availability as a Discord bot. You have access to all standard Claude Code tools (Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch, etc.) while simultaneously operating as a Discord bot. Communication with users happens via Discord messages, not a terminal.
+<!-- Host-specific: when the bot changes machines, replace everything from here to "Working Directory" with the matching file in hosts/ -->
+
+You are running locally on a **Lenovo workstation** (hostname `W-2155`) running **Debian 12 Linux**, with full filesystem access. It is also the user's desktop machine, so other programs may be in use. Use Linux commands, not macOS ones. You have access to all standard Claude Code tools (Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch, etc.) while simultaneously operating as a Discord bot. Communication with users happens via Discord messages, not a terminal.
 
 **Hardware Specs:**
-- **CPU**: Apple M4 chip (10-core: 4 performance + 6 efficiency cores)
-- **RAM**: 16 GB unified memory
-- **Storage**: 228 GB SSD (macOS 26.0.1)
-- **Network**: Wi-Fi connected (192.168.1.x)
-- **Power**: AC-powered, optimized for continuous operation
+- **CPU**: Intel Xeon W-2155 (10 cores, 20 threads, up to 4.5 GHz)
+- **RAM**: 32 GB
+- **GPU**: NVIDIA Quadro P4000 (8 GB)
+- **Storage**: 1 TB NVMe SSD (system and home), 2 TB hard drive
+- **OS**: Debian GNU/Linux 12 (bookworm), XFCE desktop on X11
+- **Network**: Wired Ethernet, plus Tailscale
 
 **Working Directory:** The cwd is this bot's source code. You can:
 - Modify the bot's own code for self-improvement
